@@ -1209,8 +1209,8 @@ function eIphone() {
   return /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1);
 }
 
-// Os 6 passos do tutorial do vendedor — mesmos textos nos 5 catálogos
-// (aprovados pelo Leonardo em 14/11/2026).
+// Os 7 passos do tutorial do vendedor (aprovados pelo Leonardo em 14/11/2026;
+// passo do Ocultar preço aprovado em 07/12/2026, por enquanto só no Nadir).
 function montarPassosTourVendedor() {
   const salvarTela = eIphone()
     ? `No <b>Safari</b>, toque em <b>Compartilhar</b> (o quadradinho com a setinha ↑) e escolha <b>Adicionar à Tela de Início</b>. Assim seu catálogo fica no celular, com o ícone dele, e você nunca perde seu link!`
@@ -1223,7 +1223,7 @@ function montarPassosTourVendedor() {
     {
       alvo: () => [document.getElementById("btn-exportar-pdf-ofertas"), document.getElementById("btn-exportar-imagem-ofertas")]
         .map((b) => b && b.closest(".acao-cabecalho")).filter(Boolean),
-      texto: () => `Escolha os produtos que quer oferecer e toque em <b>PDF</b> ou <b>Imagem</b>. Sai pronto, com a sua foto e os preços, pra mandar aos clientes. A <b>Imagem</b> cabe até <b>16 produtos</b>; no <b>PDF</b> você coloca quantos quiser.`,
+      texto: () => `Escolha os produtos que quer oferecer e toque em <b>PDF</b> ou <b>Imagem</b>. Sai pronto, com a sua foto e os preços, pra mandar aos clientes. A <b>Imagem</b> cabe até <b>16 produtos</b>; no <b>PDF</b> você coloca quantos quiser. Quer mandar <b>sem preço</b>? Já já eu te mostro.`,
     },
     {
       alvo: () => document.getElementById("btn-ir-carrinho"), botaoCarrinho: true,
@@ -1232,6 +1232,10 @@ function montarPassosTourVendedor() {
     {
       alvo: () => document.getElementById("vendedor-foto-wrap"), redondo: true,
       texto: () => `Sempre que precisar do seu link, <b>segure a sua foto</b> e toque em <b>Copiar meu link</b>. Aí é só colar no WhatsApp.`,
+    },
+    {
+      alvo: () => document.getElementById("vendedor-foto-wrap"), redondo: true,
+      texto: () => `No seu menu também tem o <b>Ocultar preço</b>: ligado, o preço some de tudo, da tela, do carrinho, do PDF e da Imagem. Se atualizar a página, volta ao normal. E o <b>Copiar link sem preço</b> manda um link que nunca mostra preço pra aquele cliente.`,
     },
     {
       alvo: () => document.body, centro: true,
