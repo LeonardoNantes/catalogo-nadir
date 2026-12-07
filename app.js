@@ -124,6 +124,19 @@ function formatarPreco(valor) {
   return valor.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 }
 
+// ---------- Ocultar preço (ideia do Leonardo, 07/12/2026) ----------
+// Duas formas de ligar: (1) o vendedor liga pelo Menu do vendedor — não
+// fica salvo, reseta ao atualizar a página; (2) o link tem "&zero" (ou
+// "?zero") no final — fica sempre ligado pra quem abrir esse link
+// específico, sem depender de nada salvo. Ligando por qualquer uma das
+// duas, o preço some de TUDO: tela, carrinho, "Gerar PDF"/"Gerar Imagem"
+// de ofertas, "PDF do pedido" e a mensagem que vai pro WhatsApp.
+let PRECO_OCULTO_MANUAL = false;
+let PRECO_OCULTO_LINK = false;
+function precoOculto() {
+  return PRECO_OCULTO_MANUAL || PRECO_OCULTO_LINK;
+}
+
 // ---------- Navegação entre telas ----------
 function mostrarTela(idTela, direcao = "frente") {
   document.querySelectorAll(".tela").forEach((tela) => {
@@ -344,6 +357,7 @@ function configurarTelaCatalogo() {
 // destaque. Quando fracao = 1 (item vendido como peça/kit único), essa
 // legenda não aparece — mostrar as duas seria redundante.
 function montarBlocoPreco(produto) {
+  if (precoOculto()) return "";
   const precoUnitario = formatarPreco(Number(produto.preco_unitario));
   if (produto.fracao > 1) {
     const precoCaixa = formatarPreco(Number(produto.preco_total));
@@ -465,13 +479,16 @@ function renderizarPainelCarrinho() {
       const rotulo = produto.fracao > 1 ? "cx" : "un.";
       const precoPorItem = Number(produto.preco_total);
       const subtotal = quantidade * precoPorItem;
+      const textoPreco = precoOculto()
+        ? `${quantidade} ${rotulo}`
+        : `${quantidade} ${rotulo} × ${formatarPreco(precoPorItem)} = ${formatarPreco(subtotal)}`;
       const linha = document.createElement("div");
       linha.className = "carrinho-item";
       linha.innerHTML = `
         <div class="carrinho-item-info">
           <p class="carrinho-item-nome">${produto.descricao}</p>
           <p class="carrinho-item-codigo">Cód. ${produto.codigo} · ${produto.colecao}</p>
-          <p class="carrinho-item-preco">${quantidade} ${rotulo} × ${formatarPreco(precoPorItem)} = ${formatarPreco(subtotal)}</p>
+          <p class="carrinho-item-preco">${textoPreco}</p>
         </div>
         <div class="qtd-seletor">
           <button class="qtd-btn qtd-menos" aria-label="Diminuir quantidade">−</button>
@@ -492,7 +509,15 @@ function renderizarPainelCarrinho() {
     });
   }
 
-  document.getElementById("carrinho-total-valor").textContent = formatarPreco(calcularTotalCarrinho());
+  // Usa style.display (não o atributo "hidden") porque o CSS já define
+  // ".carrinho-total { display: flex }", que ganharia do atributo.
+  const totalWrap = document.querySelector(".carrinho-total");
+  if (precoOculto()) {
+    if (totalWrap) totalWrap.style.display = "none";
+  } else {
+    if (totalWrap) totalWrap.style.display = "";
+    document.getElementById("carrinho-total-valor").textContent = formatarPreco(calcularTotalCarrinho());
+  }
 }
 
 async function limparCarrinho() {
@@ -539,6 +564,7 @@ function voltarDoCarrinho() {
 // Leonardo lançar direto no sistema real, sem precisar converter.
 function montarTextoPedido() {
   const nomeLoja = document.getElementById("input-loja").value.trim();
+  const oculto = precoOculto();
   const linhas = [`📋 Pedido ${CONFIG.nomeCatalogo}`, `Loja: ${nomeLoja || "Não informada"}`, ""];
 
   const porColecao = new Map();
@@ -550,13 +576,17 @@ function montarTextoPedido() {
   for (const [colecao, itens] of porColecao) {
     linhas.push(`• ${colecao}`);
     itens.forEach(({ produto, quantidade }) => {
-      const subtotal = quantidade * Number(produto.preco_total);
-      linhas.push(`Cód: ${produto.codigo} | Qtd: ${quantidade} | ${formatarPreco(subtotal)}`);
+      if (oculto) {
+        linhas.push(`Cód: ${produto.codigo} | Qtd: ${quantidade}`);
+      } else {
+        const subtotal = quantidade * Number(produto.preco_total);
+        linhas.push(`Cód: ${produto.codigo} | Qtd: ${quantidade} | ${formatarPreco(subtotal)}`);
+      }
     });
     linhas.push("");
   }
 
-  linhas.push(`TOTAL DO PEDIDO: ${formatarPreco(calcularTotalCarrinho())}`);
+  if (!oculto) linhas.push(`TOTAL DO PEDIDO: ${formatarPreco(calcularTotalCarrinho())}`);
   return linhas.join("\n");
 }
 
@@ -598,6 +628,10 @@ function configurarBotaoNaoEncontrado() {
 // ---------- Boot ----------
 async function iniciar() {
   iniciarCabecalhoMarca();
+
+  // Link com "&zero" (ou "?zero") no final: catálogo abre sem preço pra
+  // quem abrir esse link, sempre — não depende de nada salvo no celular.
+  PRECO_OCULTO_LINK = new URLSearchParams(window.location.search).has("zero");
 
   const carregando = document.getElementById("carregando-app");
 
@@ -1103,6 +1137,73 @@ async function copiarLinkDoVendedor() {
   }
 }
 
+// Liga/desliga o "Ocultar preço" — pedido do vendedor pelo menu. Não fica
+// salvo: um refresh na página sempre volta com o preço visível de novo.
+// Se o link já tem "&zero", o botão não faz nada (já está sempre oculto
+// ali, não existe "desligar" nesse caso).
+function atualizarBotaoOcultarPreco() {
+  const btn = document.getElementById("btn-ocultar-preco");
+  if (!btn) return;
+  btn.textContent = PRECO_OCULTO_MANUAL ? "👁️ Mostrar preço" : "🙈 Ocultar preço";
+  btn.classList.toggle("menu-vendedor-opcao-ativa", precoOculto());
+}
+
+function alternarOcultarPreco() {
+  if (PRECO_OCULTO_LINK) {
+    fecharMenuVendedor();
+    mostrarAvisoVendedor("Esse link já é sem preço. Pra ver preço, use seu link normal (sem o &zero).", 4000);
+    return;
+  }
+  PRECO_OCULTO_MANUAL = !PRECO_OCULTO_MANUAL;
+  atualizarBotaoOcultarPreco();
+  fecharMenuVendedor();
+  renderizarLista();
+  if (!document.getElementById("tela-carrinho").hidden) renderizarPainelCarrinho();
+  mostrarAvisoVendedor(
+    PRECO_OCULTO_MANUAL
+      ? "Preço oculto. Atualizar a página volta a mostrar o preço."
+      : "Preço visível de novo."
+  );
+}
+
+// Mesmo link do vendedor, só que com "&zero" (ou "?zero") no final — quem
+// abrir esse link não vê preço nenhum, em nenhum momento.
+function linkSemPrecoDoVendedor() {
+  const base = linkDoVendedor();
+  if (/[?&]zero(?:=|&|$)/.test(base)) return base;
+  return base + (base.includes("?") ? "&zero" : "?zero");
+}
+
+async function copiarLinkSemPrecoDoVendedor() {
+  const link = linkSemPrecoDoVendedor();
+  let copiou = false;
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(link);
+      copiou = true;
+    }
+  } catch (erro) { /* tenta o jeito antigo abaixo */ }
+  if (!copiou) {
+    try {
+      const campo = document.createElement("textarea");
+      campo.value = link;
+      campo.setAttribute("readonly", "");
+      campo.style.position = "fixed";
+      campo.style.opacity = "0";
+      document.body.appendChild(campo);
+      campo.select();
+      copiou = document.execCommand("copy");
+      campo.remove();
+    } catch (erro) { copiou = false; }
+  }
+  fecharMenuVendedor();
+  if (copiou) {
+    mostrarAvisoVendedor("Link sem preço copiado! Agora é só colar no WhatsApp.");
+  } else {
+    mostrarAvisoVendedor("Seu link sem preço: " + link, 8000);
+  }
+}
+
 function eIphone() {
   const ua = navigator.userAgent || "";
   return /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1);
@@ -1153,12 +1254,15 @@ function iniciarTourVendedor() {
 
 function ligarMenuVendedor() {
   document.getElementById("btn-copiar-link").addEventListener("click", copiarLinkDoVendedor);
+  document.getElementById("btn-ocultar-preco").addEventListener("click", alternarOcultarPreco);
+  document.getElementById("btn-copiar-link-sem-preco").addEventListener("click", copiarLinkSemPrecoDoVendedor);
   document.getElementById("btn-tour-vendedor").addEventListener("click", iniciarTourVendedor);
   document.getElementById("btn-fechar-menu-vendedor").addEventListener("click", fecharMenuVendedor);
   document.getElementById("menu-vendedor-fundo").addEventListener("click", fecharMenuVendedor);
   window.addEventListener("resize", () => {
     if (!document.getElementById("menu-vendedor").hidden) posicionarMenuVendedor();
   });
+  atualizarBotaoOcultarPreco();
 }
 
 document.addEventListener("DOMContentLoaded", iniciar);

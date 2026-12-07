@@ -1247,6 +1247,12 @@ body {
   background: var(--cor-fundo, #f4f4f6);
   cursor: pointer;
 }
+/* "Ocultar preço" ligado — destaque pra ficar claro que o preço está
+   escondido (ideia do Leonardo, 07/12/2026). */
+.menu-vendedor-opcao-ativa {
+  background: var(--cor-primaria, #0d2c4a);
+  color: #fff;
+}
 .menu-vendedor-fechar {
   border: none;
   background: none;

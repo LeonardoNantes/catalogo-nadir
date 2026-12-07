@@ -269,26 +269,30 @@ function exportarDesenharGradeDeCartoes(ctx, itens, imagensProdutos, opcoes) {
     // etiqueta de preço de antes, só que sem a área preenchida, pra gastar
     // bem menos tinta na hora de imprimir (pedido explícito do Leonardo, já
     // aprovado no catálogo Ofertas da Semana).
-    ctx.lineWidth = 2.6;
-    ctx.strokeStyle = EXPORT_COR_BADGE;
-    ctx.fillStyle = "#FFFFFF";
-    exportarDesenharRetanguloArredondado(ctx, xBadge, yBadge, larguraBadge, alturaBadge, 10);
-    ctx.fill();
-    ctx.stroke();
+    // Com "Ocultar preço" ligado (ideia do Leonardo, 07/12/2026), o selo
+    // inteiro some — o cartão fica só com foto, nome e código.
+    if (!precoOculto()) {
+      ctx.lineWidth = 2.6;
+      ctx.strokeStyle = EXPORT_COR_BADGE;
+      ctx.fillStyle = "#FFFFFF";
+      exportarDesenharRetanguloArredondado(ctx, xBadge, yBadge, larguraBadge, alturaBadge, 10);
+      ctx.fill();
+      ctx.stroke();
 
-    ctx.fillStyle = EXPORT_COR_BADGE;
-    ctx.font = "700 15.68px 'Inter', sans-serif";
-    ctx.textAlign = "left";
-    ctx.fillText("R$", xBadge + 11, yBadge + 16);
-    ctx.textAlign = "right";
-    ctx.fillStyle = "#9eabb7";
-    ctx.fillText(rotulo, xBadge + larguraBadge - 11, yBadge + 16);
+      ctx.fillStyle = EXPORT_COR_BADGE;
+      ctx.font = "700 15.68px 'Inter', sans-serif";
+      ctx.textAlign = "left";
+      ctx.fillText("R$", xBadge + 11, yBadge + 16);
+      ctx.textAlign = "right";
+      ctx.fillStyle = "#9eabb7";
+      ctx.fillText(rotulo, xBadge + larguraBadge - 11, yBadge + 16);
 
-    ctx.fillStyle = EXPORT_COR_BADGE;
-    ctx.font = "italic 700 35.63px 'Playfair Display', serif";
-    ctx.textAlign = "center";
-    ctx.fillText(precoTexto, x + larguraCard / 2, yBadge + alturaBadge - 14);
-    ctx.textAlign = "left";
+      ctx.fillStyle = EXPORT_COR_BADGE;
+      ctx.font = "italic 700 35.63px 'Playfair Display', serif";
+      ctx.textAlign = "center";
+      ctx.fillText(precoTexto, x + larguraCard / 2, yBadge + alturaBadge - 14);
+      ctx.textAlign = "left";
+    }
   });
 }
 
@@ -637,22 +641,26 @@ async function exportarGerarPdfCarrinho() {
       // etiqueta de preço de antes, só que sem a área preenchida, pra
       // gastar bem menos tinta na hora de imprimir (pedido explícito do
       // Leonardo, já aprovado no catálogo Ofertas da Semana).
-      doc.setDrawColor(13, 44, 74);
-      doc.setFillColor(255, 255, 255);
-      doc.setLineWidth(0.35);
-      doc.roundedRect(xBadge, yBadge, larguraBadge, alturaBadge, 1.6, 1.6, "FD");
+      // Com "Ocultar preço" ligado (ideia do Leonardo, 07/12/2026), o selo
+      // inteiro some — o cartão fica só com foto, nome e código.
+      if (!precoOculto()) {
+        doc.setDrawColor(13, 44, 74);
+        doc.setFillColor(255, 255, 255);
+        doc.setLineWidth(0.35);
+        doc.roundedRect(xBadge, yBadge, larguraBadge, alturaBadge, 1.6, 1.6, "FD");
 
-      doc.setFont("helvetica", "bold");
-      doc.setFontSize(6.6);
-      doc.setTextColor(13, 44, 74);
-      doc.text("R$", xBadge + 2, yBadge + 3.4);
-      doc.setTextColor(158, 171, 183);
-      doc.text(rotulo, xBadge + larguraBadge - 2, yBadge + 3.4, { align: "right" });
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(6.6);
+        doc.setTextColor(13, 44, 74);
+        doc.text("R$", xBadge + 2, yBadge + 3.4);
+        doc.setTextColor(158, 171, 183);
+        doc.text(rotulo, xBadge + larguraBadge - 2, yBadge + 3.4, { align: "right" });
 
-      doc.setFont("helvetica", "bolditalic");
-      doc.setFontSize(15);
-      doc.setTextColor(13, 44, 74);
-      doc.text(precoTexto, x + larguraCard / 2, yBadge + alturaBadge - 3, { align: "center" });
+        doc.setFont("helvetica", "bolditalic");
+        doc.setFontSize(15);
+        doc.setTextColor(13, 44, 74);
+        doc.text(precoTexto, x + larguraCard / 2, yBadge + alturaBadge - 3, { align: "center" });
+      }
 
       coluna++;
       if (coluna === colunas) {
@@ -754,10 +762,12 @@ function exportarPdfPedidoTexto() {
         doc.setTextColor(130, 130, 130);
         doc.text(`Cód. ${item.codigo}  •  Qtd: ${quantidade} ${rotulo}`, margemX, y + 4.4);
 
-        doc.setFont("helvetica", "bold");
-        doc.setFontSize(10.5);
-        doc.setTextColor(13, 44, 74);
-        doc.text(exportarFormatarPrecoSemPrefixo(subtotal).replace(/^/, "R$ "), margemX + larguraUtil, y, { align: "right" });
+        if (!precoOculto()) {
+          doc.setFont("helvetica", "bold");
+          doc.setFontSize(10.5);
+          doc.setTextColor(13, 44, 74);
+          doc.text(exportarFormatarPrecoSemPrefixo(subtotal).replace(/^/, "R$ "), margemX + larguraUtil, y, { align: "right" });
+        }
 
         y += 9.5;
       });
@@ -771,11 +781,13 @@ function exportarPdfPedidoTexto() {
     doc.line(margemX, y, margemX + larguraUtil, y);
     y += 8;
 
-    doc.setFont("helvetica", "bolditalic");
-    doc.setFontSize(13.5);
-    doc.setTextColor(13, 44, 74);
-    doc.text("TOTAL DO PEDIDO", margemX, y);
-    doc.text(exportarFormatarPrecoSemPrefixo(calcularTotalCarrinho()).replace(/^/, "R$ "), margemX + larguraUtil, y, { align: "right" });
+    if (!precoOculto()) {
+      doc.setFont("helvetica", "bolditalic");
+      doc.setFontSize(13.5);
+      doc.setTextColor(13, 44, 74);
+      doc.text("TOTAL DO PEDIDO", margemX, y);
+      doc.text(exportarFormatarPrecoSemPrefixo(calcularTotalCarrinho()).replace(/^/, "R$ "), margemX + larguraUtil, y, { align: "right" });
+    }
 
     const dataArquivo = new Date().toISOString().slice(0, 10);
     doc.save(`pedido-nadir-${dataArquivo}.pdf`);
